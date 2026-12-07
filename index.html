@@ -60,11 +60,11 @@ canvas{width:100%;height:auto;aspect-ratio:2/1;display:block;background:#263342;
  const titleEl=document.getElementById("sceneTitle"),textEl=document.getElementById("sceneText"),tagEl=document.getElementById("stageTag"),controls=document.getElementById("controls");
  const clockEl=document.getElementById("clock"),clockChip=document.getElementById("clockChip"),moodEl=document.getElementById("mood"),inventoryEl=document.getElementById("inventory"),fade=document.getElementById("fade");
  const S={alarm:"alarm",sleep:"sleep",wake:"wake",morning:"morning",exit:"exit",street:"street",busstop:"busstop",busride:"busride",station:"station",result:"result"};
- const state={stage:S.alarm,alarm:7*60,now:7*60,wakeDelay:0,clockKnown:false,washed:false,greeted:false,charged:false,phone:false,battery:18,mood:72,stress:0,walk:{x:1,y:5},signalDone:false,arrival:null,notice:"",bus:null};
+ const state={stage:S.alarm,alarm:7*60,now:7*60,wakeDelay:0,clockKnown:false,washed:false,greeted:false,charging:false,phone:false,battery:18,actionScene:null,mood:72,stress:0,walk:{x:1,y:5},signalDone:false,arrival:null,notice:"",bus:null};
  const clamp=(n,a,b)=>Math.max(a,Math.min(b,n)),rand=(n)=>Math.floor(Math.random()*n),fmt=(m)=>String(Math.floor(m/60)%24).padStart(2,"0")+":"+String(m%60).padStart(2,"0");
  const path=new Set();for(let x=1;x<=10;x++)path.add(x+",5");for(let y=2;y<=5;y++)path.add("10,"+y);for(let x=10;x<=12;x++)path.add(x+",2");
  const isRoad=(x,y)=>y===5&&x>=5&&x<=7;
- function setTime(n){state.now+=n;if(state.clockKnown)clockEl.textContent=fmt(state.now);moodEl.textContent=state.mood}
+ function setTime(n){state.now+=n;if(state.charging)state.battery=clamp(state.battery+n*6,0,100);if(state.clockKnown)clockEl.textContent=fmt(state.now);moodEl.textContent=state.mood}
  function setNotice(t){state.notice=t;const el=document.querySelector(".notice");if(el)el.textContent=t}
  function box(x,y,w,h,c){ctx.fillStyle=c;ctx.fillRect(x,y,w,h)}
  function pixelPerson(x,y,scale=1){
@@ -83,6 +83,49 @@ canvas{width:100%;height:auto;aspect-ratio:2/1;display:block;background:#263342;
    else if(kind==="wake"){pixelPerson(180,111,1.6);box(200,106,5,5,"#fff6bb");box(221,100,4,4,"#fff6bb")}
    else if(kind==="morning"){pixelPerson(196,117,1.15);box(75,152,33,20,"#6c7b93");box(83,145,15,9,"#e5e2d7");box(352,153,23,22,"#7c5342")}
    else{pixelPerson(208,112,1.2)}
+ }
+
+ function speech(text,x,y,w){
+   box(x,y,w,26,"#f3e8d1");box(x+8,y+26,8,5,"#f3e8d1");ctx.fillStyle="#28323b";ctx.font="bold 11px system-ui";ctx.fillText(text,x+9,y+17);
+ }
+ function drawBathroom(){
+   box(0,0,480,240,"#78a3ad");box(0,0,480,26,"#445b64");
+   for(let y=28;y<174;y+=36)for(let x=0;x<480;x+=48){box(x,y,46,34,(x/48+y/36)%2?"#b8d0c9":"#c8d9d1")}
+   box(0,174,480,66,"#66777a");box(161,42,151,94,"#564c4e");box(168,49,137,80,"#d9e8df");
+   // mirror reflection
+   pixelPerson(217,73,1.05);box(241,104,6,11,"#6e513c");
+   // sink and faucet
+   box(292,148,103,18,"#e7eee4");box(305,166,76,10,"#ccd9d4");box(318,176,10,35,"#e5eae3");box(295,211,86,7,"#dbe4de");
+   box(329,135,8,18,"#aebfc0");box(326,132,20,5,"#dce8e1");
+   // toothbrush, foam and bubbles
+   box(255,112,5,24,"#e76f69");box(252,109,11,5,"#f5eee0");
+   [[237,91,5],[252,83,4],[267,97,6],[278,75,4],[291,89,3],[231,118,3]].forEach(([x,y,r])=>{ctx.beginPath();ctx.fillStyle="#fffdf1";ctx.arc(x,y,r,0,Math.PI*2);ctx.fill()});
+   speech("보글보글… 양치 완료!",18,18,172);
+ }
+ function drawFamily(){
+   box(0,0,480,240,"#7191a4");box(0,0,480,38,"#344657");box(0,38,480,202,"#c99d76");box(0,174,480,66,"#875f4c");
+   box(40,61,83,55,"#d9e7e2");box(46,67,71,43,"#8bb7c9");box(80,67,4,43,"#e7dec7");
+   box(329,144,94,18,"#72503d");box(340,161,12,24,"#624536");box(400,161,12,24,"#624536");
+   pixelPerson(99,111,1.12);
+   // family member
+   box(338,96,20,7,"#443029");box(336,101,23,22,"#eac6a1");box(337,101,21,6,"#40312d");box(341,110,3,3,"#252a30");box(351,110,3,3,"#252a30");
+   box(334,123,27,28,"#ba7c65");box(337,151,8,23,"#413940");box(351,151,8,23,"#413940");box(334,172,13,4,"#29272c");box(349,172,13,4,"#29272c");
+   speech("잘 다녀올게요!",18,18,145);speech("다녀와~",302,18,110);
+ }
+ function drawCharging(){
+   drawRoom("morning");
+   // phone, cable and charging indicator
+   box(79,151,31,23,"#2d3440");box(83,154,23,15,"#8cdcc1");box(91,170,6,2,"#dfe8dd");
+   box(111,161,24,3,"#e1d9c5");box(133,161,3,13,"#e1d9c5");box(136,171,15,3,"#e1d9c5");
+   box(82,139,25,7,"#ffd27a");box(88,133,13,5,"#ffd27a");
+   pixelPerson(196,117,1.15);
+   ctx.fillStyle="#e8f5dd";ctx.font="bold 11px system-ui";ctx.fillText("+"+state.battery+"%",75,185);
+ }
+ function drawPhone(){
+   drawRoom("morning");pixelPerson(196,117,1.15);
+   box(279,114,36,57,"#29323e");box(284,120,26,43,"#85dcbf");box(288,130,18,5,"#31464d");
+   ctx.fillStyle="#25313a";ctx.font="bold 11px system-ui";ctx.fillText(fmt(state.now),284,149);
+   ctx.fillStyle="#f3e8d1";ctx.fillRect(268,65,146,31);ctx.fillStyle="#28323b";ctx.font="bold 11px system-ui";ctx.fillText("배터리 "+state.battery+"%",279,85);
  }
  function drawHall(){
    box(0,0,480,240,"#384753");box(0,0,480,28,"#27343f");box(0,28,480,212,"#857b70");box(0,182,480,58,"#514943");
@@ -124,7 +167,11 @@ canvas{width:100%;height:auto;aspect-ratio:2/1;display:block;background:#263342;
  }
  function draw(){
    ctx.imageSmoothingEnabled=false;
-   if(state.stage===S.alarm||state.stage===S.sleep)drawRoom("alarm");
+   if(state.actionScene==="wash")drawBathroom();
+   else if(state.actionScene==="greet")drawFamily();
+   else if(state.actionScene==="charge")drawCharging();
+   else if(state.actionScene==="phone")drawPhone();
+   else if(state.stage===S.alarm||state.stage===S.sleep)drawRoom("alarm");
    else if(state.stage===S.wake)drawRoom("wake");
    else if(state.stage===S.morning)drawRoom("morning");
    else if(state.stage===S.exit)drawHall();
@@ -166,28 +213,46 @@ canvas{width:100%;height:auto;aspect-ratio:2/1;display:block;background:#263342;
    clear();controls.append(button("일어나기",morningView,"primary"));
    controls.append(button("5분만 더…",()=>{setTime(5);state.mood=clamp(state.mood-4,0,100);stageInfo("5분만 더 잤다","이제 정말 일어나야 해. 휴대폰을 찾기 전까진 아직 시각을 모른다.","SNOOZE");clear();controls.append(button("벌떡 일어나기",morningView,"primary"))},"secondary wide"));
  }
+ function showAction(kind,title,desc,tag){
+   state.actionScene=kind;stageInfo(title,desc,tag);clear();
+   controls.append(button("계속",()=>{state.actionScene=null;morningView()},"primary"));
+ }
  function morningView(){
-   state.stage=S.morning;stageInfo("눈을 뜨자마자, 아침 선택","무엇을 할지 골라봐. 한 행동이 끝날 때마다 시간이 흐른다.","AT HOME");
+   state.stage=S.morning;state.actionScene=null;stageInfo("눈을 뜨자마자, 아침 선택","무엇을 할지 골라봐. 행동을 시작하면 장면과 대사가 나온다.","AT HOME");
    clear();
    const choices=document.createElement("div");choices.className="choices";
    const addTask=(label,desc,done,cost,fn)=>{
      const b=document.createElement("button");b.className="choice";b.innerHTML="<b>"+label+(done?" ✓":"")+"</b><small>"+desc+"</small>";
-     b.disabled=done;b.addEventListener("click",()=>{setTime(cost);fn();state.mood=clamp(state.mood+2,0,100);updateHud();morningView()});choices.append(b)
+     b.disabled=done;b.addEventListener("click",()=>{setTime(cost);fn();state.mood=clamp(state.mood+2,0,100);updateHud();});choices.append(b)
    };
-   addTask("세면·양치","7분 · 상쾌함 +",state.washed,7,()=>{state.washed=true;state.mood=clamp(state.mood+6,0,100)});
-   addTask("가족에게 인사","1분 · 기분 +",state.greeted,1,()=>{state.greeted=true;state.mood=clamp(state.mood+5,0,100)});
-   addTask("휴대폰 충전","5분 · 배터리 채우기",state.charged,5,()=>{state.charged=true;state.battery=100});
-   addTask("휴대폰 챙기기","1분 · 현재 시각 확인",state.phone,1,()=>{state.phone=true;state.clockKnown=true;if(!state.charged)state.battery=18+rand(44)});
+   addTask("세면·양치","7분 · 상쾌함 +",state.washed,7,()=>{
+     state.washed=true;state.mood=clamp(state.mood+6,0,100);
+     showAction("wash","화장실에서 세면·양치","거울을 보며 세수하고 양치한다. 보글보글 거품을 뱉고 상쾌하게 완료!","WASH UP");
+   });
+   addTask("가족에게 인사","1분 · 기분 +",state.greeted,1,()=>{
+     state.greeted=true;state.mood=clamp(state.mood+5,0,100);
+     showAction("greet","가족에게 인사","“잘 다녀올게요!”  “다녀와~ 오늘도 조심히 가.”","SAY GOOD MORNING");
+   });
+   addTask("휴대폰 충전 시작",state.charging?"충전 중 · "+state.battery+"%":state.phone?"이미 휴대폰을 챙겼어":"1분 · 꽂아두고 다른 일을 해",state.charging||state.phone,1,()=>{
+     state.charging=true;
+     showAction("charge","휴대폰을 충전기에 꽂았다","충전 시작은 1분. 세면이나 인사처럼 다른 일을 하는 동안 배터리가 차오른다.","PHONE CHARGING");
+   });
+   addTask("휴대폰 챙기기","1분 · 현재 시각과 배터리 확인",state.phone,1,()=>{
+     state.phone=true;state.clockKnown=true;state.charging=false;
+     showAction("phone","휴대폰을 챙겼다","화면을 켰다. 현재 "+fmt(state.now)+" · 배터리 "+state.battery+"%. 이제 시각을 확인할 수 있다.","PHONE IN HAND");
+   });
    controls.append(choices);
-   const note=document.createElement("div");note.className="notice";note.textContent=state.phone?"현재 시각을 확인할 수 있어. 남은 준비를 마치고 나가자.":"휴대폰을 챙기면 그때부터 현재 시각이 표시돼.";controls.append(note);
+   const note=document.createElement("div");note.className="notice";
+   note.textContent=state.charging?"충전 중 "+state.battery+"% · 남은 아침 준비 시간만큼 더 충전돼.":state.phone?"현재 시각과 배터리를 확인할 수 있어.":"충전은 1분만 들고, 충전기를 꽂은 뒤 다른 일을 하는 동안 배터리가 오른다.";
+   controls.append(note);
    controls.append(button("현관으로 나가기",exitView,"primary"));
  }
  function exitView(){
    state.stage=S.exit;stageInfo("집에서 나가기","엘리베이터를 기다리거나 계단으로 갈 수 있어. 휴대폰을 안 챙겼다면 시각은 계속 숨겨져.","APARTMENT");
    clear();
    const c=document.createElement("div");c.className="choices";
-   c.append(button("<b>엘리베이터</b><small>기다리는 시간은 랜덤 · 체력 보존</small>",()=>{const wait=1+rand(6);setTime(wait);state.stress+=1;state.notice="엘리베이터가 "+wait+"분 뒤 도착했다.";streetView()},"choice"));
-   c.append(button("<b>계단으로 내려가기</b><small>3분 · 조금 피곤해짐</small>",()=>{setTime(3);state.stress+=3;state.mood=clamp(state.mood-3,0,100);streetView()},"choice"));
+   c.append(button("<b>엘리베이터</b><small>기다리는 시간은 랜덤 · 체력 보존</small>",()=>{state.charging=false;const wait=1+rand(6);setTime(wait);state.stress+=1;state.notice="엘리베이터가 "+wait+"분 뒤 도착했다.";streetView()},"choice"));
+   c.append(button("<b>계단으로 내려가기</b><small>3분 · 조금 피곤해짐</small>",()=>{state.charging=false;setTime(3);state.stress+=3;state.mood=clamp(state.mood-3,0,100);streetView()},"choice"));
    controls.append(c);
    const note=document.createElement("div");note.className="notice";note.textContent="문 앞에서 엘리베이터를 호출할지, 계단으로 갈지 골라.";controls.append(note)
  }
