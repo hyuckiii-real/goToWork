@@ -115,11 +115,11 @@ canvas{width:100%;height:auto;aspect-ratio:2/1;display:block;background:#263342;
  function drawCharging(){
    drawRoom("morning");
    // phone, cable and charging indicator
-   box(79,151,31,23,"#2d3440");box(83,154,23,15,"#8cdcc1");box(91,170,6,2,"#dfe8dd");
+   box(79,151,31,23,"#2d3440");box(84,155,21,12,"#101820");box(86,158,Math.max(2,Math.round(17*state.battery/100)),6,"#83e0c0");box(107,158,3,4,"#83e0c0");
    box(111,161,24,3,"#e1d9c5");box(133,161,3,13,"#e1d9c5");box(136,171,15,3,"#e1d9c5");
    box(82,139,25,7,"#ffd27a");box(88,133,13,5,"#ffd27a");
    pixelPerson(196,117,1.15);
-   ctx.fillStyle="#e8f5dd";ctx.font="bold 11px system-ui";ctx.fillText("+"+state.battery+"%",75,185);
+   ctx.fillStyle="#e8f5dd";ctx.font="bold 11px system-ui";ctx.fillText(state.battery+"%",82,185);
  }
  function drawPhone(){
    drawRoom("morning");pixelPerson(196,117,1.15);
@@ -235,7 +235,7 @@ canvas{width:100%;height:auto;aspect-ratio:2/1;display:block;background:#263342;
    });
    addTask("휴대폰 충전 시작",state.charging?"충전 중 · "+state.battery+"%":state.phone?"이미 휴대폰을 챙겼어":"1분 · 꽂아두고 다른 일을 해",state.charging||state.phone,1,()=>{
      state.charging=true;
-     showAction("charge","휴대폰을 충전기에 꽂았다","충전 시작은 1분. 세면이나 인사처럼 다른 일을 하는 동안 배터리가 차오른다.","PHONE CHARGING");
+     showAction("charge","휴대폰을 충전기에 꽂았다","충전 준비에 1분. 이후 다른 아침 준비를 하는 동안 배터리가 차오른다.","PHONE CHARGING");
    });
    addTask("휴대폰 챙기기","1분 · 현재 시각과 배터리 확인",state.phone,1,()=>{
      state.phone=true;state.clockKnown=true;state.charging=false;
