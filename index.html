@@ -1,0 +1,267 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#11151d">
+<title>출근길 · Chapter 1</title>
+<style>
+:root{--bg:#11151d;--panel:#1c2430;--panel2:#263342;--line:#3d4b5a;--ink:#f4f1e8;--muted:#a8b3c0;--mint:#83e0c0;--yellow:#ffd27a;--red:#ff887d;--blue:#8ebcff}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 50% 0,#263342 0,#11151d 48%);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",sans-serif;min-height:100vh;display:flex;justify-content:center;align-items:center;padding:18px}
+button{font:inherit;color:inherit;cursor:pointer;border:1px solid var(--line);background:#263342;border-radius:10px;padding:11px 14px;transition:transform .12s,border-color .12s,background .12s}
+button:hover{border-color:var(--mint);background:#304254}button:active{transform:translateY(2px)}button:disabled{opacity:.4;cursor:not-allowed}
+#game{width:min(100%,520px);min-height:740px;background:var(--bg);border:2px solid #425262;border-radius:18px;overflow:hidden;box-shadow:0 22px 70px #0008;display:flex;flex-direction:column;position:relative}
+header{display:flex;justify-content:space-between;align-items:center;padding:13px 16px;border-bottom:1px solid #354150;background:#171e28}
+.brand{font-weight:900;letter-spacing:.06em;font-size:15px}.brand span{color:var(--mint)}.chapter{font-size:11px;color:var(--muted);margin-top:2px}
+.hud{display:flex;align-items:center;gap:8px}.chip{font-size:12px;border:1px solid var(--line);border-radius:8px;padding:7px 9px;color:var(--muted);white-space:nowrap}.chip strong{color:var(--yellow);font-size:14px}
+#sceneTitle{padding:15px 18px 2px;font-size:18px;font-weight:850}
+#sceneText{padding:0 18px 12px;color:var(--muted);font-size:13px;line-height:1.55;min-height:36px}
+.scene-wrap{padding:0 14px}
+canvas{width:100%;height:auto;aspect-ratio:2/1;display:block;background:#263342;border:2px solid #495969;border-radius:10px;image-rendering:pixelated}
+#stageTag{font-size:10px;color:var(--mint);letter-spacing:.15em;font-weight:800;margin:11px 4px 5px}
+#controls{padding:10px 16px 16px;display:flex;flex-direction:column;gap:9px;flex:1}
+.choices{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.choice{min-height:75px;text-align:left;background:var(--panel);padding:10px 11px}
+.choice b{display:block;font-size:13px;margin-bottom:4px}.choice small{color:var(--muted);font-size:11px;line-height:1.35;display:block}
+.primary{background:var(--mint);color:#10201b;border-color:var(--mint);font-weight:900;width:100%}.primary:hover{background:#a2f1d5;color:#10201b}
+.secondary{background:transparent}.wide{width:100%}
+.foot{padding:9px 16px;color:#718090;font-size:10px;border-top:1px solid #27323e;display:flex;justify-content:space-between}
+.notice{color:var(--yellow);font-size:12px;min-height:17px}
+.alarmRow{display:flex;justify-content:center;align-items:center;gap:14px;margin:8px 0}
+.alarmTime{font-size:40px;font-variant-numeric:tabular-nums;font-weight:950;color:var(--yellow);letter-spacing:.04em}
+.dpad{display:grid;grid-template-columns:repeat(3,48px);grid-template-rows:repeat(2,42px);gap:5px;justify-content:center;margin:4px auto}
+.dpad button{padding:0;font-size:20px}.dpad .empty{visibility:hidden}
+.buslist{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+.busChoice{min-height:72px;text-align:left;font-size:12px;background:var(--panel)}
+.busChoice b{display:block;color:var(--yellow);font-size:13px;margin-bottom:3px}
+.meter{height:7px;background:#344150;border-radius:5px;overflow:hidden;margin-top:5px}.meter i{display:block;height:100%;background:var(--mint)}
+.overlay{position:absolute;inset:0;background:#080a0f;z-index:5;display:grid;place-items:center;pointer-events:none;opacity:0;transition:opacity .55s}
+.overlay.show{opacity:1}.eyes{font-size:12px;letter-spacing:.25em;color:#a8b3c0;text-align:center}
+@media(max-width:560px){body{padding:0;align-items:stretch}#game{border:0;border-radius:0;min-height:100dvh;width:100%;box-shadow:none}.scene-wrap{padding:0 10px}#controls{padding:9px 12px 12px}#sceneTitle{padding:12px 14px 2px}.chip{padding:6px 7px;font-size:11px}}
+</style>
+</head>
+<body>
+<main id="game">
+<header>
+ <div><div class="brand">출근<span>길</span> <span style="color:#718090">/ DOT COMMUTE</span></div><div class="chapter">CHAPTER 01 · 기상부터 지하철역까지</div></div>
+ <div class="hud"><div class="chip" id="clockChip">시각 <strong id="clock">--:--</strong></div><div class="chip">컨디션 <strong id="mood">72</strong></div></div>
+</header>
+<div id="sceneTitle">알람을 맞추자</div>
+<div id="sceneText">출근하는 아침. 알람을 맞추고 하루를 시작해보자.</div>
+<div class="scene-wrap"><canvas id="view" width="480" height="240" aria-label="도트 게임 장면"></canvas></div>
+<div id="stageTag">WAKE UP</div>
+<section id="controls"></section>
+<div class="foot"><span id="inventory">준비물 · 휴대폰 미확인</span><span>알람 후 지하철역까지</span></div>
+<div class="overlay" id="fade"><div class="eyes">눈을 감고 있어요…</div></div>
+</main>
+<script>
+(function(){
+ const canvas=document.getElementById("view"),ctx=canvas.getContext("2d");
+ const titleEl=document.getElementById("sceneTitle"),textEl=document.getElementById("sceneText"),tagEl=document.getElementById("stageTag"),controls=document.getElementById("controls");
+ const clockEl=document.getElementById("clock"),clockChip=document.getElementById("clockChip"),moodEl=document.getElementById("mood"),inventoryEl=document.getElementById("inventory"),fade=document.getElementById("fade");
+ const S={alarm:"alarm",sleep:"sleep",wake:"wake",morning:"morning",exit:"exit",street:"street",busstop:"busstop",busride:"busride",station:"station",result:"result"};
+ const state={stage:S.alarm,alarm:7*60,now:7*60,wakeDelay:0,clockKnown:false,washed:false,greeted:false,charged:false,phone:false,battery:18,mood:72,stress:0,walk:{x:1,y:5},signalDone:false,arrival:null,notice:"",bus:null};
+ const clamp=(n,a,b)=>Math.max(a,Math.min(b,n)),rand=(n)=>Math.floor(Math.random()*n),fmt=(m)=>String(Math.floor(m/60)%24).padStart(2,"0")+":"+String(m%60).padStart(2,"0");
+ const path=new Set();for(let x=1;x<=10;x++)path.add(x+",5");for(let y=2;y<=5;y++)path.add("10,"+y);for(let x=10;x<=12;x++)path.add(x+",2");
+ const isRoad=(x,y)=>y===5&&x>=5&&x<=7;
+ function setTime(n){state.now+=n;if(state.clockKnown)clockEl.textContent=fmt(state.now);moodEl.textContent=state.mood}
+ function setNotice(t){state.notice=t;const el=document.querySelector(".notice");if(el)el.textContent=t}
+ function box(x,y,w,h,c){ctx.fillStyle=c;ctx.fillRect(x,y,w,h)}
+ function pixelPerson(x,y,scale=1){
+   const p=scale;box(x+8*p,y,12*p,5*p,"#342923");box(x+5*p,y+4*p,18*p,14*p,"#e8bc91");box(x+5*p,y+2*p,18*p,5*p,"#382a25");
+   box(x+8*p,y+9*p,3*p,3*p,"#20232b");box(x+17*p,y+9*p,3*p,3*p,"#20232b");box(x+11*p,y+15*p,7*p,2*p,"#a34d4a");
+   box(x+6*p,y+19*p,17*p,12*p,"#4f6e91");box(x+13*p,y+20*p,4*p,8*p,"#df746b");
+   box(x+7*p,y+31*p,6*p,10*p,"#34313d");box(x+17*p,y+31*p,6*p,10*p,"#34313d");box(x+4*p,y+39*p,10*p,3*p,"#25252b");box(x+16*p,y+39*p,11*p,3*p,"#25252b");
+ }
+ function drawRoom(kind){
+   box(0,0,480,240,"#7191a4");box(0,0,480,38,"#344657");box(0,38,480,202,"#c99d76");box(0,174,480,66,"#875f4c");
+   box(22,52,84,62,"#d9e7e2");box(28,58,72,49,"#8bb7c9");box(61,58,4,49,"#e7dec7");box(28,80,72,4,"#e7dec7");
+   box(348,45,94,92,"#5c463d");box(356,54,80,77,"#7595a2");box(396,54,4,77,"#dec8a8");
+   box(138,144,126,21,"#514454");box(149,118,104,40,"#d9c2a3");box(166,113,40,21,"#f3e4c6");
+   box(286,151,38,27,"#825540");box(291,142,29,14,"#d5a879");box(296,133,19,10,"#7bc994");
+   if(kind==="alarm"){box(292,96,40,22,"#553d4b");box(298,91,28,20,"#f1c45d");box(304,96,16,9,"#412c32");pixelPerson(185,119,1.5)}
+   else if(kind==="wake"){pixelPerson(180,111,1.6);box(200,106,5,5,"#fff6bb");box(221,100,4,4,"#fff6bb")}
+   else if(kind==="morning"){pixelPerson(196,117,1.15);box(75,152,33,20,"#6c7b93");box(83,145,15,9,"#e5e2d7");box(352,153,23,22,"#7c5342")}
+   else{pixelPerson(208,112,1.2)}
+ }
+ function drawHall(){
+   box(0,0,480,240,"#384753");box(0,0,480,28,"#27343f");box(0,28,480,212,"#857b70");box(0,182,480,58,"#514943");
+   for(let i=0;i<8;i++)box(i*64,29,3,151,"#a79b89");
+   box(76,60,118,113,"#c3b7a2");box(84,68,102,105,"#696b70");box(91,75,88,98,"#d7d0c0");box(130,76,4,96,"#92918b");box(159,113,5,6,"#f3d177");
+   box(305,62,108,117,"#75695c");for(let i=0;i<6;i++)box(314+i*15,158-i*15,15,15,"#b7a78d");pixelPerson(213,121,1.4);
+ }
+ function drawStreet(){
+   box(0,0,480,240,"#87b6c0");box(0,0,480,90,"#67808b");
+   for(let i=0;i<5;i++){box(i*105+8,32+(i%2)*10,75,60,"#bfaa90");for(let j=0;j<3;j++)box(i*105+18+j*22,46,12,17,"#789aa5");box(i*105+18,75,18,17,"#574d4b")}
+   box(0,91,480,149,"#52634e");for(let i=0;i<14;i++)for(let j=0;j<5;j++)box(i*35,j*30+90,32,27,(i+j)%2?"#647754":"#5c704d");
+   // road and crosswalk
+   box(154,90,112,150,"#43464d");box(164,90,3,150,"#f0d47e");
+   for(let j=0;j<5;j++)box(187,103+j*26,10,15,"#f6edce");
+   // route sidewalk
+   box(26,160,134,48,"#b5aa91");box(265,160,168,48,"#b5aa91");box(265,58,168,52,"#b5aa91");box(390,58,42,150,"#b5aa91");
+   // bus shelter
+   box(389,37,49,23,"#476d77");box(393,44,4,40,"#3d5156");box(431,44,4,40,"#3d5156");box(401,49,26,16,"#b4d5d2");
+   // signal light
+   box(145,112,14,40,"#343d46");box(149,117,6,6,state.signalDone?"#64dc9d":"#f06f67");box(149,128,6,6,"#e3bd5a");
+   const px=state.walk.x*35+3,py=state.walk.y*30+90;pixelPerson(px,py-8,.75);
+   box(0,222,480,18,"#283b32");
+ }
+ function drawBus(){
+   box(0,0,480,240,"#5a8b9b");box(0,0,480,112,"#86b8c2");box(22,24,85,80,"#d6e8d9");box(31,33,68,63,"#83aebb");
+   box(0,146,480,94,"#43464e");for(let i=0;i<8;i++)box(i*72+((Date.now()/22|0)%72),186,32,5,"#ebd887");
+   box(104,92,278,101,"#e7ba5b");box(127,73,221,26,"#f1d878");box(117,104,221,36,"#87b9c7");
+   for(let i=0;i<5;i++)box(123+i*42,110,34,25,"#b9d5d2");
+   box(353,112,21,51,"#d58d50");box(136,157,54,36,"#343743");box(300,157,54,36,"#343743");box(149,164,26,23,"#8a9090");box(313,164,26,23,"#8a9090");
+   pixelPerson(225,112,.78);
+ }
+ function drawStation(){
+   box(0,0,480,240,"#738c91");box(0,0,480,112,"#98b9b2");box(0,111,480,129,"#464d58");
+   box(42,45,396,102,"#dbd2ba");box(42,45,396,16,"#4e6570");box(65,79,350,61,"#87aab0");
+   box(151,47,178,26,"#30515c");ctx.fillStyle="#f2dfa8";ctx.font="bold 14px system-ui";ctx.fillText("지하철역",207,65);
+   box(0,176,480,8,"#f3ce76");box(0,189,480,5,"#ddd1b7");
+   for(let i=0;i<7;i++){box(i*74+8,154,43,26,"#566673");box(i*74+14,160,31,15,"#34424d")}
+   pixelPerson(210,112,1.15);
+ }
+ function draw(){
+   ctx.imageSmoothingEnabled=false;
+   if(state.stage===S.alarm||state.stage===S.sleep)drawRoom("alarm");
+   else if(state.stage===S.wake)drawRoom("wake");
+   else if(state.stage===S.morning)drawRoom("morning");
+   else if(state.stage===S.exit)drawHall();
+   else if(state.stage===S.street)drawStreet();
+   else if(state.stage===S.busstop)drawStreet();
+   else if(state.stage===S.busride)drawBus();
+   else drawStation();
+ }
+ function stageInfo(title,desc,tag){titleEl.textContent=title;textEl.textContent=desc;tagEl.textContent=tag;draw();updateHud()}
+ function updateHud(){
+   clockChip.style.visibility=state.clockKnown?"visible":"hidden";
+   clockEl.textContent=state.clockKnown?fmt(state.now):"--:--";
+   moodEl.textContent=state.mood;
+   inventoryEl.textContent=state.phone?"준비물 · 휴대폰 "+state.battery+"% · 사원증 ✓":"준비물 · 휴대폰 미확인";
+ }
+ function button(label,action,cls=""){
+   const b=document.createElement("button");b.innerHTML=label;b.className=cls;b.addEventListener("click",action);return b;
+ }
+ function clear(){controls.innerHTML=""}
+ function alarmView(){
+   stageInfo("알람을 맞추자","출근하는 아침. 알람을 맞추고 하루를 시작해보자.","BEFORE SLEEP");
+   clear();
+   const row=document.createElement("div");row.className="alarmRow";
+   const dec=button("−",()=>{state.alarm=clamp(state.alarm-5,6*60,8*60);alarmView()});
+   const time=document.createElement("div");time.className="alarmTime";time.textContent=fmt(state.alarm);
+   const inc=button("+",()=>{state.alarm=clamp(state.alarm+5,6*60,8*60);alarmView()});
+   row.append(dec,time,inc);controls.append(row);
+   const note=document.createElement("div");note.className="notice";note.textContent="기상 시간은 알람 전후로 조금 달라질 수 있어.";controls.append(note);
+   controls.append(button("알람 맞추고 잠들기",sleep,"primary"));
+ }
+ function sleep(){
+   state.now=state.alarm;state.wakeDelay=rand(5);state.stage=S.sleep;stageInfo("잘 자요…","내일은 출근하는 날. 알람이 울릴 때까지 잠들어 있어요.","SLEEPING");
+   clear();controls.append(button("눈을 감는다",()=>{}, "secondary wide"));
+   fade.classList.add("show");setTimeout(()=>{fade.classList.remove("show");wakeView()},1250);
+ }
+ function wakeView(){
+   state.now=state.alarm+state.wakeDelay;state.stage=S.wake;state.mood=clamp(72-rand(9),35,90);
+   stageInfo("알람이 울린다!","눈을 뜬 순간부터 시작. 휴대폰을 챙기기 전까지 시각은 알 수 없다.","ALARM");
+   clear();controls.append(button("일어나기",morningView,"primary"));
+   controls.append(button("5분만 더…",()=>{setTime(5);state.mood=clamp(state.mood-4,0,100);stageInfo("5분만 더 잤다","이제 정말 일어나야 해. 휴대폰을 찾기 전까진 아직 시각을 모른다.","SNOOZE");clear();controls.append(button("벌떡 일어나기",morningView,"primary"))},"secondary wide"));
+ }
+ function morningView(){
+   state.stage=S.morning;stageInfo("눈을 뜨자마자, 아침 선택","무엇을 할지 골라봐. 한 행동이 끝날 때마다 시간이 흐른다.","AT HOME");
+   clear();
+   const choices=document.createElement("div");choices.className="choices";
+   const addTask=(label,desc,done,cost,fn)=>{
+     const b=document.createElement("button");b.className="choice";b.innerHTML="<b>"+label+(done?" ✓":"")+"</b><small>"+desc+"</small>";
+     b.disabled=done;b.addEventListener("click",()=>{setTime(cost);fn();state.mood=clamp(state.mood+2,0,100);updateHud();morningView()});choices.append(b)
+   };
+   addTask("세면·양치","7분 · 상쾌함 +",state.washed,7,()=>{state.washed=true;state.mood=clamp(state.mood+6,0,100)});
+   addTask("가족에게 인사","1분 · 기분 +",state.greeted,1,()=>{state.greeted=true;state.mood=clamp(state.mood+5,0,100)});
+   addTask("휴대폰 충전","5분 · 배터리 채우기",state.charged,5,()=>{state.charged=true;state.battery=100});
+   addTask("휴대폰 챙기기","1분 · 현재 시각 확인",state.phone,1,()=>{state.phone=true;state.clockKnown=true;if(!state.charged)state.battery=18+rand(44)});
+   controls.append(choices);
+   const note=document.createElement("div");note.className="notice";note.textContent=state.phone?"현재 시각을 확인할 수 있어. 남은 준비를 마치고 나가자.":"휴대폰을 챙기면 그때부터 현재 시각이 표시돼.";controls.append(note);
+   controls.append(button("현관으로 나가기",exitView,"primary"));
+ }
+ function exitView(){
+   state.stage=S.exit;stageInfo("집에서 나가기","엘리베이터를 기다리거나 계단으로 갈 수 있어. 휴대폰을 안 챙겼다면 시각은 계속 숨겨져.","APARTMENT");
+   clear();
+   const c=document.createElement("div");c.className="choices";
+   c.append(button("<b>엘리베이터</b><small>기다리는 시간은 랜덤 · 체력 보존</small>",()=>{const wait=1+rand(6);setTime(wait);state.stress+=1;state.notice="엘리베이터가 "+wait+"분 뒤 도착했다.";streetView()},"choice"));
+   c.append(button("<b>계단으로 내려가기</b><small>3분 · 조금 피곤해짐</small>",()=>{setTime(3);state.stress+=3;state.mood=clamp(state.mood-3,0,100);streetView()},"choice"));
+   controls.append(c);
+   const note=document.createElement("div");note.className="notice";note.textContent="문 앞에서 엘리베이터를 호출할지, 계단으로 갈지 골라.";controls.append(note)
+ }
+ function streetView(){
+   state.stage=S.street;state.walk={x:1,y:5};state.signalDone=false;
+   stageInfo("정류장까지 걸어가자","화살표 키나 아래 방향 버튼으로 타일을 이동해. 길을 따라 버스 정류장까지 가면 돼.","ON THE STREET");
+   clear();
+   const note=document.createElement("div");note.className="notice";note.textContent="신호등에서 빨간불에 걸리면 몇 분 지연될 수 있어. 운도 실력…일까?";controls.append(note);
+   const pad=document.createElement("div");pad.className="dpad";
+   pad.append(button("↑",()=>move(0,-1)));pad.append(document.createElement("span"));pad.append(document.createElement("span"));
+   pad.lastChild.className="empty";
+   pad.append(button("←",()=>move(-1,0)));pad.append(button("↓",()=>move(0,1)));pad.append(button("→",()=>move(1,0)));
+   controls.append(pad);
+   const help=document.createElement("small");help.style.cssText="text-align:center;color:var(--muted);font-size:11px";help.textContent="키보드: 방향키 또는 WASD";controls.append(help);
+   window.onkeydown=(e)=>{if(state.stage!==S.street)return;const k=e.key.toLowerCase();if(k==="arrowup"||k==="w")move(0,-1);if(k==="arrowdown"||k==="s")move(0,1);if(k==="arrowleft"||k==="a")move(-1,0);if(k==="arrowright"||k==="d")move(1,0)};
+ }
+ function move(dx,dy){
+   if(state.stage!==S.street)return;
+   const nx=state.walk.x+dx,ny=state.walk.y+dy;if(!path.has(nx+","+ny))return;
+   state.walk={x:nx,y:ny};setTime(1);
+   if(nx===6&&ny===5&&!state.signalDone){
+     state.signalDone=true;
+     if(Math.random()<.5){state.notice="초록불! 바로 건넜다.";state.stress=Math.max(0,state.stress-1)}
+     else{const delay=2+rand(3);setTime(delay);state.stress+=2;state.notice="빨간불에 걸렸다. "+delay+"분 기다렸다."}
+   }else state.notice="한 칸 이동했다.";
+   draw();updateHud();
+   const note=document.querySelector(".notice");if(note)note.textContent=state.notice;
+   if(nx===12&&ny===2){window.onkeydown=null;busStopView()}
+ }
+ function busStopView(){
+   state.stage=S.busstop;stageInfo("버스 정류장","네 종류 중 하나를 고르자. 배차 간격과 이동 시간이 다르고, 기사님의 운전도 확률로 달라져.","BUS STOP");
+   clear();
+   const note=document.createElement("div");note.className="notice";note.textContent=state.phone?"휴대폰 시각을 보며 버스를 고를 수 있어.":"휴대폰이 없어 현재 시각을 모른다. 감으로 선택해야 한다.";controls.append(note);
+   const list=document.createElement("div");list.className="buslist";
+   const buses=[
+    {name:"마을버스",desc:"가까운 길 · 정류장 많음",wait:2,ride:9,speed:.25},
+    {name:"간선버스",desc:"무난한 선택 · 균형형",wait:4,ride:7,speed:.35},
+    {name:"급행버스",desc:"대기 길 수 있음 · 빠름",wait:6,ride:5,speed:.55},
+    {name:"광역버스",desc:"배차 길지만 쭉 이동",wait:8,ride:4,speed:.6}
+   ];
+   buses.forEach(bus=>{
+     const b=document.createElement("button");b.className="busChoice";b.innerHTML="<b>"+bus.name+"</b>"+bus.desc+"<div class='meter'><i style='width:"+Math.round((1-bus.ride/12)*100)+"%'></i></div>";
+     b.addEventListener("click",()=>rideBus(bus));list.append(b)
+   });
+   controls.append(list)
+ }
+ function rideBus(bus){
+   state.stage=S.busride;state.bus=bus;
+   const wait=rand(bus.wait+1),fast=Math.random()<bus.speed,drive=Math.max(2,bus.ride-(fast?1+rand(3):0));
+   setTime(wait+drive);state.stress+=fast?2:0;
+   state.notice=bus.name+" 선택 · "+wait+"분 기다림 · 기사님이 "+(fast?"빠르게":"보통 속도로")+" 운전 · "+drive+"분 이동";
+   stageInfo("버스에 올랐다",state.notice,"IN THE BUS");
+   clear();const note=document.createElement("div");note.className="notice";note.textContent=bus.name+"를 타고 지하철역으로 이동 중…";controls.append(note);
+   draw();
+   setTimeout(()=>{if(state.stage!==S.busride)return;state.stage=S.station;stageInfo("지하철역에 도착했다","챕터 1 구간을 마쳤다. 이제 지하철을 타고 회사로 향할 차례.","SUBWAY STATION");clear();controls.append(button("도착 결과 보기",resultView,"primary"))},1300)
+ }
+ function resultView(){
+   state.stage=S.result;state.arrival=state.now;window.onkeydown=null;
+   const late=Math.max(0,state.now-7*60-50);
+   const punctual=clamp(55-late*5,0,55);
+   const prep=(state.washed?15:0)+(state.greeted?5:0)+(state.phone?10:0);
+   const wellness=clamp(30+Math.floor((state.mood-72)/3)-state.stress*2,0,30);
+   const score=clamp(punctual+prep+wellness,0,100);
+   const message=late===0?"지하철역 도착 목표를 지켰다!":"도착 목표보다 "+late+"분 늦었다. 다음 구간이 빠듯해.";
+   stageInfo("챕터 1 결과 · 컨디션 "+score+"점",message,"CHAPTER CLEAR");
+   clear();
+   const summary=document.createElement("div");summary.style.cssText="background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:13px;font-size:13px;line-height:1.8";
+   summary.innerHTML="<b style='color:var(--yellow)'>역 도착 "+fmt(state.arrival)+"</b><br>알람 "+fmt(state.alarm)+" · 목표 07:50<br>아침 준비 "+(prep)+"점 · 기분 "+state.mood+" · 스트레스 "+state.stress;
+   controls.append(summary);
+   controls.append(button("다시 출근하기",()=>location.reload(),"primary"));
+ }
+ function start(){alarmView()}
+ draw();updateHud();start();
+})();
+</script>
+</body>
+</html>
