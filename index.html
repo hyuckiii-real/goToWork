@@ -60,8 +60,8 @@ canvas{width:100%;height:auto;aspect-ratio:2/1;display:block;background:#263342;
  const canvas=document.getElementById("view"),ctx=canvas.getContext("2d");
  const titleEl=document.getElementById("sceneTitle"),textEl=document.getElementById("sceneText"),tagEl=document.getElementById("stageTag"),controls=document.getElementById("controls");
  const clockEl=document.getElementById("clock"),clockChip=document.getElementById("clockChip"),moodEl=document.getElementById("mood"),luckEl=document.getElementById("luck"),inventoryEl=document.getElementById("inventory"),fade=document.getElementById("fade");
- const S={alarm:"alarm",sleep:"sleep",wake:"wake",morning:"morning",exit:"exit",street:"street",busstop:"busstop",busride:"busride",station:"station",result:"result"};
- const state={stage:S.alarm,alarm:7*60,now:7*60,wakeDelay:0,clockKnown:false,washed:false,greeted:false,charging:false,phone:false,battery:18,actionScene:null,mood:72,luck:72,stress:0,walk:{x:1,y:5},signalDone:false,signalGreen:false,signalPhase:"red",signalTimer:null,carFlash:0,nearMissDone:false,busY:196,busPause:0,busArrivals:null,homeFloor:12,elevatorFloor:17,elevatorDirection:-1,elevatorEta:0,elevatorRide:0,stairsMinutes:0,arrival:null,notice:"",bus:null};
+ const S={alarm:"alarm",sleep:"sleep",wake:"wake",morning:"morning",exit:"exit",lobby:"lobby",street:"street",busstop:"busstop",busride:"busride",station:"station",result:"result"};
+ const state={stage:S.alarm,alarm:7*60,now:7*60,wakeDelay:0,clockKnown:false,washed:false,greeted:false,charging:false,phone:false,battery:18,actionScene:null,mood:72,luck:72,stress:0,walk:{x:1,y:5},signalDone:false,signalGreen:false,signalPhase:"red",signalTimer:null,carFlash:0,nearMissDone:false,busY:196,busPause:0,busArrivals:null,weather:"clear",weatherKnown:false,weatherResolved:false,umbrella:false,outerwear:false,notificationsChecked:false,fortune:"",strike:null,subwayDelay:0,homeFloor:12,elevatorFloor:17,elevatorDirection:-1,elevatorEta:0,elevatorRide:0,stairsMinutes:0,arrival:null,notice:"",bus:null};
  const clamp=(n,a,b)=>Math.max(a,Math.min(b,n)),rand=(n)=>Math.floor(Math.random()*n),fmt=(m)=>String(Math.floor(m/60)%24).padStart(2,"0")+":"+String(m%60).padStart(2,"0");
  const path=new Set();for(let x=1;x<=10;x++)path.add(x+",5");for(let y=2;y<=5;y++)path.add("10,"+y);
  const isRoad=(x,y)=>y===5&&x>=5&&x<=7;
@@ -133,6 +133,7 @@ canvas{width:100%;height:auto;aspect-ratio:2/1;display:block;background:#263342;
    box(279,114,36,57,"#29323e");box(284,120,26,43,"#85dcbf");box(288,130,18,5,"#31464d");
    ctx.fillStyle="#25313a";ctx.font="bold 11px system-ui";ctx.fillText(fmt(state.now),284,149);
    ctx.fillStyle="#f3e8d1";ctx.fillRect(268,65,146,31);ctx.fillStyle="#28323b";ctx.font="bold 11px system-ui";ctx.fillText("배터리 "+state.battery+"%",279,85);
+   if(state.actionScene==="notifications"){box(203,26,250,111,"#f2ead7");ctx.fillStyle="#27323b";ctx.font="bold 11px system-ui";ctx.fillText("오늘의 알림",216,43);ctx.font="10px system-ui";ctx.fillText("날씨 · "+weatherLabel(state.weather),216,62);ctx.fillText("운세 · "+state.fortune,216,81);ctx.fillText("긴급문자 · "+(state.strike?strikeMessage(state.strike):"새 알림 없음"),216,100);ctx.fillText("알림을 확인했습니다.",216,121)}
  }
  function drawHall(){
    box(0,0,480,240,"#384753");box(0,0,480,28,"#27343f");box(0,28,480,212,"#857b70");box(0,182,480,58,"#514943");
@@ -172,6 +173,7 @@ canvas{width:100%;height:auto;aspect-ratio:2/1;display:block;background:#263342;
    else{px=380;py=162-(5-state.walk.y)*29}
    pixelPerson(px,py,.75);
    if(state.carFlash>0){box(172,118,76,31,"#bf443e");box(181,122,48,12,"#9ed0d2");box(235,124,8,7,"#ffe39a")}
+   if(state.weather==="rain"||state.weather==="snow"||state.weather==="wind"){for(let i=0;i<18;i++){const x=(i*37+((Date.now()/35|0)%480))%480,y=(i*53+((Date.now()/22|0)%230))%220;if(state.weather==="rain"){box(x,y,2,8,"#b4d9e8")}else if(state.weather==="snow"){box(x,y,4,4,"#f2f0dc")}else{box(x,y,14,2,"#d7e3cf")}}
    box(0,222,480,18,"#283b32");
  }
  function startSignalCycle(){
@@ -200,11 +202,11 @@ canvas{width:100%;height:auto;aspect-ratio:2/1;display:block;background:#263342;
    if(state.actionScene==="wash")drawBathroom();
    else if(state.actionScene==="greet")drawFamily();
    else if(state.actionScene==="charge")drawCharging();
-   else if(state.actionScene==="phone")drawPhone();
+   else if(state.actionScene==="phone"||state.actionScene==="notifications")drawPhone();
    else if(state.stage===S.alarm||state.stage===S.sleep)drawRoom("alarm");
    else if(state.stage===S.wake)drawRoom("wake");
    else if(state.stage===S.morning)drawRoom("morning");
-   else if(state.stage===S.exit)drawHall();
+   else if(state.stage===S.exit||state.stage===S.lobby)drawHall();
    else if(state.stage===S.street)drawStreet();
    else if(state.stage===S.busstop)drawStreet();
    else if(state.stage===S.busride)drawBus();
@@ -216,7 +218,7 @@ canvas{width:100%;height:auto;aspect-ratio:2/1;display:block;background:#263342;
    clockChip.style.visibility=state.clockKnown?"visible":"hidden";
    clockEl.textContent=state.clockKnown?fmt(state.now):"--:--";
    moodEl.textContent=state.mood;luckEl.textContent=state.luck;
-   inventoryEl.textContent=state.phone?"준비물 · 휴대폰 "+state.battery+"% · 사원증 ✓":"준비물 · 휴대폰 미확인";
+   inventoryEl.textContent=state.phone?"준비물 · 휴대폰 "+state.battery+"%"+(state.umbrella?" · 우산 ✓":"")+(state.outerwear?" · 겉옷 ✓":"")+" · 사원증 ✓":"준비물 · 휴대폰 미확인"+(state.umbrella?" · 우산 ✓":"")+(state.outerwear?" · 겉옷 ✓":"");
  }
  function button(label,action,cls=""){
    const b=document.createElement("button");b.innerHTML=label;b.className=cls;b.addEventListener("click",action);return b;
@@ -273,6 +275,7 @@ canvas{width:100%;height:auto;aspect-ratio:2/1;display:block;background:#263342;
      showAction("phone","휴대폰을 챙겼다","화면을 켰다. 현재 "+fmt(state.now)+" · 배터리 "+state.battery+"%. 이제 시각을 확인할 수 있다.","PHONE IN HAND");
    });
    controls.append(choices);
+   if(state.phone&&!state.notificationsChecked)controls.append(button("휴대폰 알림 확인 · 날씨 / 오늘의 운세 / 긴급문자",notificationsView,"secondary wide"));
    const note=document.createElement("div");note.className="notice";
    note.textContent=state.charging?"충전 중 "+state.battery+"% · 남은 아침 준비 시간만큼 더 충전돼.":state.phone?"현재 시각과 배터리를 확인할 수 있어.":"충전은 1분만 들고, 충전기를 꽂은 뒤 다른 일을 하는 동안 배터리가 오른다.";
    controls.append(note);
@@ -304,14 +307,33 @@ canvas{width:100%;height:auto;aspect-ratio:2/1;display:block;background:#263342;
      state.charging=false;
      const wait=Math.max(0,state.elevatorEta+rand(3)-1),total=wait+state.elevatorRide;
      setTime(total);state.stress+=wait>state.stairsMinutes?2:1;
-     streetView("엘리베이터가 "+wait+"분 만에 도착해 1층까지 내려왔다. 총 "+total+"분 소요.");
+     lobbyView("엘리베이터가 "+wait+"분 만에 도착해 1층까지 내려왔다. 총 "+total+"분 소요.");
    },"choice"));
    c.append(button("<b>계단으로 내려가기</b><small>약 "+state.stairsMinutes+"분 · 조금 피곤해짐<br>엘리베이터를 기다리지 않아도 돼</small>",()=>{
      state.charging=false;setTime(state.stairsMinutes);state.stress+=2+Math.floor(state.homeFloor/6);state.mood=clamp(state.mood-3,0,100);
-     streetView("계단을 내려와 아파트 밖으로 나왔다. "+state.stairsMinutes+"분 걸렸다.");
+     lobbyView("계단을 내려와 1층에 도착했다. "+state.stairsMinutes+"분 걸렸다.");
    },"choice"));
    controls.append(c);
    const note=document.createElement("div");note.className="notice";note.textContent="엘리베이터 표시창은 "+state.elevatorFloor+"층에서 "+direction+". 어느 쪽이 빠를지 유추해보자.";controls.append(note)
+ }
+ function notificationsView(){
+   state.actionScene="notifications";state.notificationsChecked=true;state.weatherKnown=true;setTime(1);
+   const alert=state.strike?strikeMessage(state.strike):"긴급 교통 알림은 없습니다.";
+   stageInfo("휴대폰 알림 확인","날씨와 오늘의 운세, 긴급 교통 문자를 확인했다. "+weatherLabel(state.weather)+" · "+state.fortune+" · "+alert,"PHONE ALERTS");
+   clear();const panel=document.createElement("div");panel.className="routeInfo";panel.innerHTML="<strong>날씨</strong> · "+weatherLabel(state.weather)+"<br><strong>오늘의 운세</strong> · "+state.fortune+"<br><strong>긴급재난문자</strong> · "+alert;controls.append(panel);
+   controls.append(button("알림 확인 완료 · 준비 계속하기",()=>{state.actionScene=null;morningView()}, "primary"));
+ }
+ function lobbyView(entryMessage=""){
+   state.stage=S.lobby;state.actionScene=null;state.weatherKnown=true;state.weatherResolved=false;
+   const weather=weatherLabel(state.weather);
+   stageInfo("1층 현관 · 오늘 날씨",entryMessage+" 1층에 도착해서 날씨를 확인했다. 오늘은 "+weather+"."+((state.strike&&!state.notificationsChecked)?" 휴대폰을 확인하지 않아 교통 파업 문자는 아직 모른다.":""),"GROUND FLOOR");
+   clear();
+   if(state.weather==="clear"){const note=document.createElement("div");note.className="notice";note.textContent="날씨가 맑다. 바로 출발하자.";controls.append(note);controls.append(button("집 밖으로 나가기",()=>streetView("맑은 날씨를 확인하고 출발했다."),"primary"));return}
+   const isWind=state.weather==="wind",item=isWind?"겉옷":"우산";
+   const note=document.createElement("div");note.className="notice";note.textContent=isWind?"강한 바람이 분다. 겉옷을 챙길지 결정하자.":"비나 눈을 피할 준비가 필요하다.";controls.append(note);
+   const choices=document.createElement("div");choices.className="choices";
+   choices.append(button("<b>그냥 나가기</b><small>추가 시간 없음 · 컨디션 하락</small>",()=>{state.weatherResolved=true;state.mood=clamp(state.mood-(state.weather==="snow"?14:state.weather==="rain"?12:6),0,100);updateHud();streetView(weather+"를 맞으며 그냥 출발했다. 컨디션이 떨어졌다.");},"choice"));
+   choices.append(button("<b>집에 돌아가 "+item+" 챙기기</b><small>4분 소요 · 컨디션 회복</small>",()=>{setTime(4);state.mood=clamp(state.mood+6,0,100);if(isWind)state.outerwear=true;else state.umbrella=true;state.weatherResolved=true;updateHud();streetView(item+"을 챙겨 "+weather+"에 대비하고 출발했다.");},"choice"));controls.append(choices);
  }
  function streetView(entryMessage=""){
    state.stage=S.street;state.actionScene=null;state.walk={x:1,y:5};state.signalDone=false;state.signalGreen=false;state.nearMissDone=false;state.busY=196;state.busPause=0;
@@ -362,7 +384,7 @@ canvas{width:100%;height:auto;aspect-ratio:2/1;display:block;background:#263342;
    stageInfo("버스 정류장","네 종류 중 하나를 고르자. 배차 간격과 이동 시간이 다르고, 기사님의 운전도 확률로 달라져.","BUS STOP");
    clear();
    const canCheck=state.phone&&state.battery>0;
-   const note=document.createElement("div");note.className="notice";note.textContent=canCheck?"휴대폰으로 각 버스 도착 예정 시간을 확인할 수 있어.":"휴대폰이 없거나 배터리가 없어 도착 예정은 확인할 수 없다.";controls.append(note);
+   const note=document.createElement("div");note.className="notice";note.textContent=state.strike==="bus"?"파업 예고로 버스 운행이 지연 중이다. "+(canCheck?"휴대폰 ETA에 지연이 반영됐다.":"휴대폰이 없어 지연 시간은 알 수 없다."):canCheck?"휴대폰으로 각 버스 도착 예정 시간을 확인할 수 있어.":"휴대폰이 없거나 배터리가 없어 도착 예정은 확인할 수 없다.";controls.append(note);
    const list=document.createElement("div");list.className="buslist";
    const buses=[
     {name:"마을버스",desc:"가까운 길 · 정류장 많음",wait:2,ride:9,speed:.25},
@@ -371,7 +393,7 @@ canvas{width:100%;height:auto;aspect-ratio:2/1;display:block;background:#263342;
     {name:"광역버스",desc:"배차 길지만 쭉 이동",wait:8,ride:4,speed:.6}
    ];
    buses.forEach(bus=>{
-     const eta=1+rand(bus.wait);state.busArrivals[bus.name]=eta;
+     const eta=1+rand(bus.wait)+(state.strike==="bus"?5+rand(6):0);state.busArrivals[bus.name]=eta;
      const etaText=canCheck?"도착까지 "+eta+"분 · 이동 약 "+bus.ride+"분":"도착 정보 미확인 · 이동 약 "+bus.ride+"분";
      const b=document.createElement("button");b.className="busChoice";b.innerHTML="<b>"+bus.name+"</b>"+bus.desc+"<br><small>"+etaText+"</small><div class='meter'><i style='width:"+Math.round((1-bus.ride/12)*100)+"%'></i></div>";
      b.addEventListener("click",()=>rideBus(bus));list.append(b)
@@ -388,7 +410,7 @@ canvas{width:100%;height:auto;aspect-ratio:2/1;display:block;background:#263342;
    stageInfo("버스에 올랐다",state.notice,"IN THE BUS");
    clear();const note=document.createElement("div");note.className="notice";note.textContent=bus.name+"를 타고 지하철역으로 이동 중…";controls.append(note);
    draw();
-   setTimeout(()=>{if(state.stage!==S.busride)return;state.stage=S.station;stageInfo("지하철역에 도착했다","챕터 1 구간을 마쳤다. 이제 지하철을 타고 회사로 향할 차례.","SUBWAY STATION");clear();controls.append(button("도착 결과 보기",resultView,"primary"))},1300)
+   setTimeout(()=>{if(state.stage!==S.busride)return;state.stage=S.station;let stationText="챕터 1 구간을 마쳤다. 이제 지하철을 타고 회사로 향할 차례.";if(state.strike==="subway"){state.subwayDelay=5+rand(8);setTime(state.subwayDelay);state.stress+=3;state.mood=clamp(state.mood-5,0,100);updateHud();stationText="긴급문자대로 지하철 파업 여파가 발생했다. 열차를 "+state.subwayDelay+"분 기다려야 했다. "+stationText}stageInfo("지하철역에 도착했다",stationText,"SUBWAY STATION");clear();controls.append(button("도착 결과 보기",resultView,"primary"))},1300)
  }
  function resultView(){
    state.stage=S.result;state.arrival=state.now;window.onkeydown=null;
@@ -401,7 +423,10 @@ canvas{width:100%;height:auto;aspect-ratio:2/1;display:block;background:#263342;
    const future=document.createElement("div");future.className="notice";future.textContent="최종 하루 컨디션은 지하철 환승을 거쳐 회사에 도착한 뒤 계산하면 돼.";controls.append(future);
    controls.append(button("다시 출근하기",()=>location.reload(),"primary"));
  }
- function start(){alarmView()}
+ function weatherLabel(w){return ({clear:"맑음",rain:"비",snow:"눈",wind:"강풍"})[w]||"맑음"}
+ function strikeMessage(type){return type==="bus"?"버스 파업 예고 · 배차 지연":"지하철 파업 예고 · 열차 지연"}
+ function initDailyEvents(){const w=rand(100);state.weather=w<52?"clear":w<72?"rain":w<84?"snow":"wind";const t=rand(100);state.strike=t<8?"bus":t<14?"subway":null;const fortunes=["작은 행운이 따라오는 날","평소처럼 차분하면 좋은 날","서두르지 않으면 일이 풀리는 날","뜻밖의 도움을 받을 수 있는 날"];state.fortune=fortunes[rand(fortunes.length)]}
+ function start(){initDailyEvents();alarmView()}
  draw();updateHud();start();
 })();
 </script>
