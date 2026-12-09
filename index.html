@@ -385,7 +385,7 @@ canvas{width:100%;height:auto;aspect-ratio:2/1;display:block;background:#263342;
    stageInfo("버스 정류장","네 종류 중 하나를 고르자. 배차 간격과 이동 시간이 다르고, 기사님의 운전도 확률로 달라져.","BUS STOP");
    clear();
    const canCheck=state.phone&&state.battery>0;
-   const note=document.createElement("div");note.className="notice";note.textContent=state.strike==="bus"?"파업 예고로 버스 운행이 지연 중이다. "+(canCheck?"휴대폰 ETA에 지연이 반영됐다.":"휴대폰이 없어 지연 시간은 알 수 없다."):canCheck?"휴대폰으로 각 버스 도착 예정 시간을 확인할 수 있어.":"휴대폰이 없거나 배터리가 없어 도착 예정은 확인할 수 없다.";controls.append(note);
+   const note=document.createElement("div");note.className="notice";note.textContent=state.strike==="bus"?(state.notificationsChecked?"긴급문자대로 버스 운행이 지연 중이다. ":"정류장 안내판에 버스 운행 지연이 표시됐다. ")+(canCheck?"휴대폰 ETA에 지연이 반영됐다.":"휴대폰이 없어 정확한 도착 시간은 알 수 없다."):canCheck?"휴대폰으로 각 버스 도착 예정 시간을 확인할 수 있어.":"휴대폰이 없거나 배터리가 없어 도착 예정은 확인할 수 없다.";controls.append(note);
    const list=document.createElement("div");list.className="buslist";
    const buses=[
     {name:"마을버스",desc:"가까운 길 · 정류장 많음",wait:2,ride:9,speed:.25},
@@ -411,7 +411,7 @@ canvas{width:100%;height:auto;aspect-ratio:2/1;display:block;background:#263342;
    stageInfo("버스에 올랐다",state.notice,"IN THE BUS");
    clear();const note=document.createElement("div");note.className="notice";note.textContent=bus.name+"를 타고 지하철역으로 이동 중…";controls.append(note);
    draw();
-   setTimeout(()=>{if(state.stage!==S.busride)return;state.stage=S.station;let stationText="챕터 1 구간을 마쳤다. 이제 지하철을 타고 회사로 향할 차례.";if(state.strike==="subway"){state.subwayDelay=5+rand(8);setTime(state.subwayDelay);state.stress+=3;state.mood=clamp(state.mood-5,0,100);updateHud();stationText="긴급문자대로 지하철 파업 여파가 발생했다. 열차를 "+state.subwayDelay+"분 기다려야 했다. "+stationText}stageInfo("지하철역에 도착했다",stationText,"SUBWAY STATION");clear();controls.append(button("도착 결과 보기",resultView,"primary"))},1300)
+   setTimeout(()=>{if(state.stage!==S.busride)return;state.stage=S.station;let stationText="챕터 1 구간을 마쳤다. 이제 지하철을 타고 회사로 향할 차례.";if(state.strike==="subway"){state.subwayDelay=5+rand(8);setTime(state.subwayDelay);state.stress+=3;state.mood=clamp(state.mood-5,0,100);updateHud();stationText=(state.notificationsChecked?"긴급문자대로":"역 안내 전광판에 파업 여파가 표시돼")+" 열차를 "+state.subwayDelay+"분 기다려야 했다. "+stationText}stageInfo("지하철역에 도착했다",stationText,"SUBWAY STATION");clear();controls.append(button("도착 결과 보기",resultView,"primary"))},1300)
  }
  function resultView(){
    state.stage=S.result;state.arrival=state.now;window.onkeydown=null;
