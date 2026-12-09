@@ -177,7 +177,7 @@ canvas{width:100%;height:auto;aspect-ratio:2/1;display:block;background:#263342;
  function startSignalCycle(){
    if(state.signalTimer)clearInterval(state.signalTimer);
    const phases=["red","red","red","green","green","green","yellow"];let ix=rand(phases.length);state.signalPhase=phases[ix];draw();
-   state.signalTimer=setInterval(()=>{if(state.stage!==S.street&&state.stage!==S.busstop){clearInterval(state.signalTimer);state.signalTimer=null;return}ix=(ix+1)%phases.length;if(state.stage===S.street)state.signalPhase=phases[ix];if(state.busPause>0)state.busPause--;else{state.busY-=9;if(state.busY<70){state.busY=70;state.busPause=4}else if(state.busY===70&&state.busPause===0)state.busY=205}if(state.carFlash>0)state.carFlash--;draw()},700);
+   state.signalTimer=setInterval(()=>{if(state.stage!==S.street&&state.stage!==S.busstop){clearInterval(state.signalTimer);state.signalTimer=null;return}ix=(ix+1)%phases.length;if(state.stage===S.street)state.signalPhase=phases[ix];if(state.busPause>0){state.busPause--;if(state.busPause===0)state.busY=205}else{state.busY-=9;if(state.busY<=70){state.busY=70;state.busPause=4}}if(state.carFlash>0)state.carFlash--;draw()},700);
  }
  function drawBus(){
    box(0,0,480,240,"#5a8b9b");box(0,0,480,112,"#86b8c2");box(22,24,85,80,"#d6e8d9");box(31,33,68,63,"#83aebb");
