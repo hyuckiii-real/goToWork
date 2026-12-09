@@ -44,7 +44,7 @@ canvas{width:100%;height:auto;aspect-ratio:2/1;display:block;background:#263342;
 <main id="game">
 <header>
  <div><div class="brand">출근<span>길</span> <span style="color:#718090">/ DOT COMMUTE</span></div><div class="chapter">CHAPTER 01 · 기상부터 지하철역까지</div></div>
- <div class="hud"><div class="chip" id="clockChip">시각 <strong id="clock">--:--</strong></div><div class="chip">컨디션 <strong id="mood">72</strong></div></div>
+ <div class="hud"><div class="chip" id="clockChip">시각 <strong id="clock">--:--</strong></div><div class="chip">행운 <strong id="luck">72</strong></div><div class="chip">컨디션 <strong id="mood">72</strong></div></div>
 </header>
 <div class="journey" id="journey"><span data-step="0">집</span><i>›</i><span data-step="1">버스</span><i>›</i><span data-step="2">지하철</span><i>›</i><span data-step="3">환승</span><i>›</i><span data-step="4">회사</span></div>
 <div id="sceneTitle">알람을 맞추자</div>
@@ -59,11 +59,11 @@ canvas{width:100%;height:auto;aspect-ratio:2/1;display:block;background:#263342;
 (function(){
  const canvas=document.getElementById("view"),ctx=canvas.getContext("2d");
  const titleEl=document.getElementById("sceneTitle"),textEl=document.getElementById("sceneText"),tagEl=document.getElementById("stageTag"),controls=document.getElementById("controls");
- const clockEl=document.getElementById("clock"),clockChip=document.getElementById("clockChip"),moodEl=document.getElementById("mood"),inventoryEl=document.getElementById("inventory"),fade=document.getElementById("fade");
+ const clockEl=document.getElementById("clock"),clockChip=document.getElementById("clockChip"),moodEl=document.getElementById("mood"),luckEl=document.getElementById("luck"),inventoryEl=document.getElementById("inventory"),fade=document.getElementById("fade");
  const S={alarm:"alarm",sleep:"sleep",wake:"wake",morning:"morning",exit:"exit",street:"street",busstop:"busstop",busride:"busride",station:"station",result:"result"};
- const state={stage:S.alarm,alarm:7*60,now:7*60,wakeDelay:0,clockKnown:false,washed:false,greeted:false,charging:false,phone:false,battery:18,actionScene:null,mood:72,stress:0,walk:{x:1,y:5},signalDone:false,signalGreen:false,signalPhase:"red",signalTimer:null,busArrivals:null,homeFloor:12,elevatorFloor:17,elevatorDirection:-1,elevatorEta:0,elevatorRide:0,stairsMinutes:0,arrival:null,notice:"",bus:null};
+ const state={stage:S.alarm,alarm:7*60,now:7*60,wakeDelay:0,clockKnown:false,washed:false,greeted:false,charging:false,phone:false,battery:18,actionScene:null,mood:72,luck:72,stress:0,walk:{x:1,y:5},signalDone:false,signalGreen:false,signalPhase:"red",signalTimer:null,carFlash:0,busY:196,busPause:0,busArrivals:null,homeFloor:12,elevatorFloor:17,elevatorDirection:-1,elevatorEta:0,elevatorRide:0,stairsMinutes:0,arrival:null,notice:"",bus:null};
  const clamp=(n,a,b)=>Math.max(a,Math.min(b,n)),rand=(n)=>Math.floor(Math.random()*n),fmt=(m)=>String(Math.floor(m/60)%24).padStart(2,"0")+":"+String(m%60).padStart(2,"0");
- const path=new Set();for(let x=1;x<=10;x++)path.add(x+",5");for(let y=2;y<=5;y++)path.add("10,"+y);for(let x=10;x<=12;x++)path.add(x+",2");
+ const path=new Set();for(let x=1;x<=10;x++)path.add(x+",5");for(let y=2;y<=5;y++)path.add("10,"+y);
  const isRoad=(x,y)=>y===5&&x>=5&&x<=7;
  function setTime(n){state.now+=n;if(state.charging)state.battery=clamp(state.battery+n*6,0,100);if(state.clockKnown)clockEl.textContent=fmt(state.now);moodEl.textContent=state.mood}
  function setNotice(t){state.notice=t;const el=document.querySelector(".notice");if(el)el.textContent=t}
@@ -155,9 +155,12 @@ canvas{width:100%;height:auto;aspect-ratio:2/1;display:block;background:#263342;
    // road, marked crossing and walkable sidewalks
    box(154,90,112,150,"#43464d");box(164,90,3,150,"#f0d47e");
    for(let j=0;j<5;j++)box(187,103+j*26,10,15,"#f6edce");
-   box(26,160,134,48,"#b5aa91");box(265,160,168,48,"#b5aa91");box(265,58,168,52,"#b5aa91");box(390,58,42,150,"#b5aa91");
+   box(26,160,134,48,"#b5aa91");box(265,160,168,48,"#b5aa91");box(265,58,168,52,"#b5aa91");box(360,108,42,62,"#b5aa91");box(360,58,42,150,"#b5aa91");
    ctx.fillStyle="#26343b";ctx.font="bold 10px system-ui";ctx.fillText("집 앞",31,155);ctx.fillText("횡단보도",166,155);ctx.fillText("정류장",390,31);
-   box(389,37,49,23,"#476d77");box(393,44,4,40,"#3d5156");box(431,44,4,40,"#3d5156");box(401,49,26,16,"#b4d5d2");
+   // Bus lane beside the sidewalk; the bus approaches the shelter from below.
+   box(408,58,72,164,"#41464d");box(410,58,3,164,"#e7d68d");for(let y=75;y<220;y+=28)box(441,y,4,15,"#ddd8c4");
+   box(349,38,58,23,"#476d77");box(354,45,4,40,"#3d5156");box(399,45,4,40,"#3d5156");box(363,50,29,16,"#b4d5d2");
+   const by=state.busY;box(419,by,50,43,"#e7ba5b");box(423,by+4,42,8,"#f1d878");box(423,by+14,35,14,"#8ab8c3");box(426,by+17,9,8,"#c8ded8");box(438,by+17,9,8,"#c8ded8");box(421,by+35,9,7,"#343743");box(457,by+35,9,7,"#343743");
    // traffic light visibly cycles red, yellow and green
    box(145,112,14,42,"#343d46");
    box(149,116,6,7,state.signalPhase==="red"?"#ff625f":"#713e3d");
@@ -165,16 +168,16 @@ canvas{width:100%;height:auto;aspect-ratio:2/1;display:block;background:#263342;
    box(149,138,6,7,state.signalPhase==="green"?"#68e59d":"#365e48");
    // Place the character on the corresponding sidewalk/crosswalk tile.
    let px,py;
-   if(state.walk.y===5){px=38+(state.walk.x-1)*34;py=162}
-   else if(state.walk.x===10){px=344;py=162-(5-state.walk.y)*29}
-   else{px=344+(state.walk.x-10)*34;py=82}
+   if(state.walk.y===5){px=38+(state.walk.x-1)*38;py=162}
+   else{px=380;py=162-(5-state.walk.y)*29}
    pixelPerson(px,py,.75);
+   if(state.carFlash>0){box(172,118,76,31,"#bf443e");box(181,122,48,12,"#9ed0d2");box(235,124,8,7,"#ffe39a")}
    box(0,222,480,18,"#283b32");
  }
  function startSignalCycle(){
    if(state.signalTimer)clearInterval(state.signalTimer);
-   const phases=["red","green","yellow"];let ix=rand(phases.length);state.signalPhase=phases[ix];draw();
-   state.signalTimer=setInterval(()=>{if(state.stage!==S.street){clearInterval(state.signalTimer);state.signalTimer=null;return}ix=(ix+1)%phases.length;state.signalPhase=phases[ix];draw()},900);
+   const phases=["red","red","red","green","green","green","yellow"];let ix=rand(phases.length);state.signalPhase=phases[ix];draw();
+   state.signalTimer=setInterval(()=>{if(state.stage!==S.street&&state.stage!==S.busstop){clearInterval(state.signalTimer);state.signalTimer=null;return}ix=(ix+1)%phases.length;if(state.stage===S.street)state.signalPhase=phases[ix];if(state.busPause>0)state.busPause--;else{state.busY-=9;if(state.busY<70){state.busY=70;state.busPause=4}else if(state.busY===70&&state.busPause===0)state.busY=205}if(state.carFlash>0)state.carFlash--;draw()},700);
  }
  function drawBus(){
    box(0,0,480,240,"#5a8b9b");box(0,0,480,112,"#86b8c2");box(22,24,85,80,"#d6e8d9");box(31,33,68,63,"#83aebb");
@@ -212,7 +215,7 @@ canvas{width:100%;height:auto;aspect-ratio:2/1;display:block;background:#263342;
  function updateHud(){
    clockChip.style.visibility=state.clockKnown?"visible":"hidden";
    clockEl.textContent=state.clockKnown?fmt(state.now):"--:--";
-   moodEl.textContent=state.mood;
+   moodEl.textContent=state.mood;luckEl.textContent=state.luck;
    inventoryEl.textContent=state.phone?"준비물 · 휴대폰 "+state.battery+"% · 사원증 ✓":"준비물 · 휴대폰 미확인";
  }
  function button(label,action,cls=""){
@@ -311,7 +314,7 @@ canvas{width:100%;height:auto;aspect-ratio:2/1;display:block;background:#263342;
    const note=document.createElement("div");note.className="notice";note.textContent="엘리베이터 표시창은 "+state.elevatorFloor+"층에서 "+direction+". 어느 쪽이 빠를지 유추해보자.";controls.append(note)
  }
  function streetView(entryMessage=""){
-   state.stage=S.street;state.actionScene=null;state.walk={x:1,y:5};state.signalDone=false;state.signalGreen=false;
+   state.stage=S.street;state.actionScene=null;state.walk={x:1,y:5};state.signalDone=false;state.signalGreen=false;state.busY=196;state.busPause=0;
    const opening=entryMessage?entryMessage+" ":"";
    stageInfo("아파트 밖 · 정류장으로",opening+"현재 위치와 목적지를 확인하고, 타일을 따라 버스 정류장까지 이동하자.","ON THE STREET");
    clear();
@@ -332,27 +335,29 @@ canvas{width:100%;height:auto;aspect-ratio:2/1;display:block;background:#263342;
    if(y===5&&x<=4){name="아파트 앞길";steps=x-1}
    else if(y===5&&x<=7){name="횡단보도";steps=x-1}
    else if(y===5){name="큰길";steps=x-1}
-   else if(x===10){name="정류장 골목";steps=9+(5-y)}
-   else{name="버스 정류장";steps=12+(x-10)}
-   const pct=clamp(Math.round(steps/14*100),0,100);
-   current.textContent=name+" · "+steps+"/14칸";progress.style.width=pct+"%";
-   hint.textContent=x===12&&y===2?"도착! 버스 정류장에 있어.":name+"에서 버스 정류장 방향으로 이동 중";
+   else{name="정류장 골목";steps=9+(5-y)}
+   const pct=clamp(Math.round(steps/12*100),0,100);
+   current.textContent=name+" · "+steps+"/12칸";progress.style.width=pct+"%";
+   hint.textContent=x===10&&y===2?"도착! 버스 정류장 앞에 있어.":name+"에서 버스 정류장 방향으로 이동 중";
  }
  function move(dx,dy){
    if(state.stage!==S.street)return;
    const nx=state.walk.x+dx,ny=state.walk.y+dy;if(!path.has(nx+","+ny))return;
+   const enteringCrossing=state.walk.y===5&&state.walk.x===4&&nx===5;
+   if(enteringCrossing&&state.signalPhase!=="green"){
+     setTime(1);state.stress+=1;
+     if(state.signalPhase==="red"&&Math.random()<.28){state.luck=clamp(state.luck-12,0,100);state.mood=clamp(state.mood-8,0,100);state.stress+=4;state.carFlash=3;state.notice="빨간불에 발을 내디뎠다! 차가 급브레이크. 행운 -12 · 컨디션 -8"}
+     else state.notice=(state.signalPhase==="red"?"빨간불":"노란불")+"이라 횡단보도 앞에서 멈췄다. 신호가 바뀌길 기다리자.";
+     draw();updateHud();const note=document.querySelector(".notice");if(note)note.textContent=state.notice;return;
+   }
    state.walk={x:nx,y:ny};setTime(1);
-   if(nx===6&&ny===5&&!state.signalDone){
-     state.signalDone=true;
-     if(state.signalPhase==="green"){state.signalGreen=true;state.notice="초록불! 바로 건넜다."}
-     else{const delay=state.signalPhase==="yellow"?1+rand(2):2+rand(3);setTime(delay);state.stress+=2;state.signalGreen=false;state.notice=(state.signalPhase==="yellow"?"노란불":"빨간불")+"에 걸렸다. "+delay+"분 기다린 뒤 건넜다."}
-   }else state.notice="한 칸 이동했다.";
+   if(enteringCrossing){state.signalDone=true;state.signalGreen=true;state.notice="초록불에 안전하게 횡단보도로 들어섰다."}
+   else state.notice="한 칸 이동했다.";
    draw();updateHud();updateRouteStatus();
    const note=document.querySelector(".notice");if(note)note.textContent=state.notice;
-   if(nx===12&&ny===2){window.onkeydown=null;if(state.signalTimer){clearInterval(state.signalTimer);state.signalTimer=null}busStopView()}
+   if(nx===10&&ny===2){window.onkeydown=null;busStopView()}
  }
  function busStopView(){
-   if(state.signalTimer){clearInterval(state.signalTimer);state.signalTimer=null}
    state.stage=S.busstop;state.busArrivals={};
    stageInfo("버스 정류장","네 종류 중 하나를 고르자. 배차 간격과 이동 시간이 다르고, 기사님의 운전도 확률로 달라져.","BUS STOP");
    clear();
@@ -376,6 +381,7 @@ canvas{width:100%;height:auto;aspect-ratio:2/1;display:block;background:#263342;
  }
  function rideBus(bus){
    state.stage=S.busride;state.bus=bus;
+   if(state.signalTimer){clearInterval(state.signalTimer);state.signalTimer=null}
    const wait=(state.busArrivals&&state.busArrivals[bus.name])||rand(bus.wait+1),fast=Math.random()<bus.speed,drive=Math.max(2,bus.ride-(fast?1+rand(3):0));
    setTime(wait+drive);state.stress+=fast?2:0;
    state.notice=bus.name+" 선택 · "+wait+"분 기다림 · 기사님이 "+(fast?"빠르게":"보통 속도로")+" 운전 · "+drive+"분 이동";
