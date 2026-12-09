@@ -173,7 +173,7 @@ canvas{width:100%;height:auto;aspect-ratio:2/1;display:block;background:#263342;
    else{px=380;py=162-(5-state.walk.y)*29}
    pixelPerson(px,py,.75);
    if(state.carFlash>0){box(172,118,76,31,"#bf443e");box(181,122,48,12,"#9ed0d2");box(235,124,8,7,"#ffe39a")}
-   if(state.weather==="rain"||state.weather==="snow"||state.weather==="wind"){for(let i=0;i<18;i++){const x=(i*37+((Date.now()/35|0)%480))%480,y=(i*53+((Date.now()/22|0)%230))%220;if(state.weather==="rain"){box(x,y,2,8,"#b4d9e8")}else if(state.weather==="snow"){box(x,y,4,4,"#f2f0dc")}else{box(x,y,14,2,"#d7e3cf")}}
+   if(state.weather==="rain"||state.weather==="snow"||state.weather==="wind"){for(let i=0;i<18;i++){const x=(i*37+((Date.now()/35|0)%480))%480,y=(i*53+((Date.now()/22|0)%230))%220;if(state.weather==="rain"){box(x,y,2,8,"#b4d9e8")}else if(state.weather==="snow"){box(x,y,4,4,"#f2f0dc")}else{box(x,y,14,2,"#d7e3cf")}}}
    box(0,222,480,18,"#283b32");
  }
  function startSignalCycle(){
