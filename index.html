@@ -418,7 +418,7 @@ canvas{width:100%;height:auto;aspect-ratio:2/1;display:block;background:#263342;
    stageInfo("챕터 1 완료 · 지하철역 도착",message,"CHAPTER 01 CLEAR");
    clear();
    const summary=document.createElement("div");summary.style.cssText="background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:13px;font-size:13px;line-height:1.8";
-   summary.innerHTML="<b style='color:var(--yellow)'>역 도착 "+fmt(state.arrival)+"</b><br>이동 경로 · 집 → 버스 → 지하철역<br>현재 컨디션 "+state.mood+" · 스트레스 "+state.stress+"<br>"+(state.phone?"휴대폰 배터리 "+state.battery+"%":"휴대폰 없이 이동");
+   summary.innerHTML="<b style='color:var(--yellow)'>역 도착 "+fmt(state.arrival)+"</b><br>이동 경로 · 집 → 버스 → 지하철역<br>현재 컨디션 "+state.mood+" · 행운 "+state.luck+" · 스트레스 "+state.stress+"<br>날씨 · "+weatherLabel(state.weather)+" · "+(state.umbrella?"우산 챙김":state.outerwear?"겉옷 챙김":state.weather==="clear"?"준비물 없음":"대비하지 않음")+"<br>교통 변수 · "+(state.strike?strikeMessage(state.strike):"파업 없음")+(state.subwayDelay?" · 지하철 지연 "+state.subwayDelay+"분":"")+"<br>"+(state.phone?"휴대폰 배터리 "+state.battery+"%":"휴대폰 없이 이동");
    controls.append(summary);
    const future=document.createElement("div");future.className="notice";future.textContent="최종 하루 컨디션은 지하철 환승을 거쳐 회사에 도착한 뒤 계산하면 돼.";controls.append(future);
    controls.append(button("다시 출근하기",()=>location.reload(),"primary"));
